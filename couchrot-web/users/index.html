@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CouchRot</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: #1a0f0a;
+      color: #f5e8db;
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center;
+      padding: 40px 24px;
+    }
+    .brand { color: #f5d28a; font-size: 24px; font-weight: 800; margin-bottom: 32px; }
+    .card {
+      max-width: 420px; width: 100%;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .avatar {
+      width: 112px; height: 112px; border-radius: 56px;
+      background: #2a1d17; object-fit: cover;
+      border: 1px solid #3a2a22;
+    }
+    .name { color: #f5e8db; font-size: 26px; font-weight: 800; margin: 0; }
+    .handle { color: #a89589; font-size: 15px; margin: 0; }
+    .bio { color: #d4c4b3; font-size: 14px; line-height: 20px; text-align: center; max-width: 360px; margin-top: 8px; }
+    .cta {
+      display: inline-block; margin-top: 16px;
+      background: #f5d28a; color: #1a0f0a;
+      padding: 14px 28px; border-radius: 10px;
+      font-weight: 700; text-decoration: none;
+    }
+    .error { color: #e26d6d; text-align: center; }
+    .spinner {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid #2a1d17; border-top-color: #f5d28a;
+      animation: spin 1s linear infinite; margin: 80px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="brand">CouchRot</div>
+  <div id="content" class="card">
+    <div class="spinner"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://kkgxtpiuwiycqvzwndel.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_GG_gkAdPcm0TmQnDHmrqTQ_MAZWezu7';
+
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    const username = parts[1];
+    const content = document.getElementById('content');
+
+    function platformStoreUrl() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'https://apps.apple.com/';
+      if (/Android/i.test(ua)) return 'https://play.google.com/store';
+      return '/';
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    async function load() {
+      if (!username) {
+        content.innerHTML = '<p class="error">Bad link.</p>';
+        return;
+      }
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/profiles?username=eq.${encodeURIComponent(username.toLowerCase())}&is_public=eq.true&select=username,display_name,bio,avatar_url`,
+          { headers: { apikey: SUPABASE_KEY } },
+        );
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          content.innerHTML = '<p class="error">No such user.</p>';
+          return;
+        }
+        const p = rows[0];
+        const name = (p.display_name && p.display_name.trim()) || p.username;
+        const initials = (name || '?')
+          .replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase();
+        content.innerHTML = `
+          ${p.avatar_url
+            ? `<img class="avatar" src="${esc(p.avatar_url)}" alt="${esc(name)}" />`
+            : `<div class="avatar" style="display:flex;align-items:center;justify-content:center;color:#a89589;font-weight:800;font-size:36px;">${esc(initials)}</div>`}
+          <h1 class="name">${esc(name)}</h1>
+          <p class="handle">@${esc(p.username)}</p>
+          ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
+          <a class="cta" href="${platformStoreUrl()}">Follow on CouchRot</a>
+        `;
+      } catch {
+        content.innerHTML = '<p class="error">Could not load. Try again later.</p>';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

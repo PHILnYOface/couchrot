@@ -1,0 +1,7 @@
+# Apple requires the AASA file served with content-type application/json
+# even though the file has no extension.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+/.well-known/assetlinks.json
+  Content-Type: application/json

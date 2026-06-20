@@ -1,0 +1,4 @@
+# Cloudflare Pages routing
+# Rewrite /m/<source>/<id> → /m/index.html so the same template handles all media links.
+/m/*       /m/index.html       200
+/users/*   /users/index.html   200
